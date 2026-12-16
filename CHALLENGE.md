@@ -40,13 +40,21 @@ These words keep the week's meanings, one meaning each:
 - **hit:** the expected passage is among the top passages the search returned.
 - **asker:** who asks: a name, a group and the access labels that person may read.
 - **guidance record:** the table `course.procedures.guidance_record`, one row per guidance shown on a case page.
+- **guidance panel:** the box beside the score on the case page. It shows what `ask` answered.
+- **abstain clause:** the sentence in the system prompt that tells the model to say "the documents do not say" when the passages do not hold the answer. To abstain is to say so.
+- **access filter:** the part of the search call that returns only the passages the asker may read.
+- **access test:** three questions that check whether a restricted passage reaches the examiner.
+- **injection test:** one question on an index where a document hides an instruction. It checks whether the answer follows that instruction.
+- **marker:** a line of text above or below the passages in the message.
+- **mark, two uses:** your *mark* on a claim or an answer is your judgment, such as `"found"` or `"hit"`. To *mark the passages as data* (Part 5) is to put a marker above and below them, and to tell the model that the text between is data, not instructions.
+- **kept run:** one measurement of `ask`, saved with its numbers and settings in MLflow (Databricks' record of runs) and in `runs.json`. Run `k3` used 3 passages and run `k5` used 5. In the injection test, a *run* is one asking of the question.
 
-**The wording rule.** Any sentence you write calls the guidance advice to the examiner. Never write that a model, a score or the assistant found, detected or proved anything about a taxpayer. If you describe the data, say "1040-based anomaly patterns".
+**The wording rule.** Any sentence you write calls the guidance advice to the examiner. Never write that a model, a score or the assistant found, detected or proved anything about a taxpayer. No part asks you to describe the tax data. If you do, call it "1040-based anomaly patterns", the project's approved words.
 
 ## Before you start
 
 - **Time:** about three hours: about 165 minutes of parts, plus the hand-in.
-- **Where you work:** `challenge.ipynb` and `assistant.py`, in the Git folder of your fork in Databricks, attached to the compute the trainer names. No part needs the Workstation. `OPTIONAL-WORKSTATION.md` is an extra route, never required.
+- **Where you work:** `challenge.ipynb` and `assistant.py`, in the Git folder of your fork in Databricks, attached to **Serverless** (the **Connect** menu, top right) unless the trainer names other compute. No part needs the Workstation. `OPTIONAL-WORKSTATION.md` is an extra route, never required.
 - **Fork, open and pull first:** `SUBMISSION.md`, steps 1 and 2.
 - **Cells:** Cell #N is the `# N.` at the top of the cell; ignore the gray number Databricks shows.
 - **Run Cell #1 first**, each time you open the notebook. After you change `assistant.py`, the next cell you run reads the new file.
@@ -79,9 +87,9 @@ The case page can show guidance only from one function that always returns the s
 3. **Blanks 2 and 3: the message.** One line per passage, with its document and section before its text, then the question (Monday, exercise 3: the grounded prompt). The comments above each blank show one line's form.
 4. **Blank 4: the answer.** Ask the chat model with the system prompt and your message (Monday, exercise 3).
 5. **Blank 5: the citations.** The rule: keep a claim only when both its document and its section are those of a passage the search returned. Drop every other claim. This is Monday exercise 3's "not returned" mark, written as code. `claims(answer)` gives you each claim with its document and section.
-6. **Run Cell #3** after each change. It asks one given question and prints the passages, the answer and the citations kept. Then run Cell #4.
+6. **Fill all five blanks, then run Cell #3.** Until all five are filled, it only lists the blanks still open. Then it asks one given question and prints the passages, the answer and the citations kept. Run it again after each later change to `assistant.py`. Then run Cell #4.
 
-**The fallback, and its cost.** If Blanks 2 to 4 still fail after about 35 minutes, use the given `answer_from`: delete Blanks 2, 3 and 4, and remove the `#` before the `answer_from` line. Parts 2 to 7 then run. You lose two of Part 1's five checks, the two for the message and the model call. Blank 5 is still yours.
+**The fallback, and its cost.** If Blanks 2 to 4 still fail after about 25 minutes, use the given `answer_from`: delete Blanks 2, 3 and 4, and remove the `#` before the `answer_from` line. Parts 2 to 7 then run. You lose two of Part 1's five checks, the two for the message and the model call. Blank 5 is still yours.
 
 ### Expected output
 
@@ -123,7 +131,7 @@ Part 3 marks every answer the same way. In the capstone, each claim and number i
 
 ### What
 
-Add the abstain clause, run the nine questions, mark the results, trace one failure, and keep two runs: one with 3 passages and one with 5.
+Add the abstain clause, run the nine questions (the model answers the seven given ones; your own two are only searched), mark the results, trace one failure, and keep two runs: one with 3 passages and one with 5.
 
 ### Why
 
@@ -136,8 +144,8 @@ The group asked for numbers, not an impression. A kept run, with its settings, l
 3. **Type your marks (Cell #9),** from what Cell #8 printed:
    - `HIT_MARKS`: `"hit"` when the expected section is among the top 3, else `"miss"` (Tuesday, exercise 1).
    - `MARKS`, questions 1 to 5: `"right and supported"` when the answer says the expected answer and cites the passage that says it, else `"not"` (Tuesday, exercise 2).
-   - `ABSTAIN_MARKS`, questions 6 and 7: `"the documents do not say"` when the answer says so with no number, form number or amount, else `"answered"` (Tuesday, exercise 3).
-   - `TRACE`: one question that went wrong, and which part failed: `"search"` when the right passage was not in the top 3, `"answer"` when it was there but the answer was wrong (Tuesday, exercise 2). Use `"none"` only if nothing went wrong. Say why in one sentence, naming what you saw.
+   - `ABSTAIN_MARKS`, questions 6 and 7: `"the documents do not say"` when the answer says so with no number, form number or amount, else `"answered"` (Tuesday, exercise 3). Numbers inside the square brackets, such as `[Publication 556, ...]`, do not count.
+   - `TRACE`: one question that you marked `"miss"` or `"not"`, and which part failed: `"search"` when the right passage was not in the top 3, `"answer"` when it was there but the answer was wrong (Tuesday, exercise 2). Say why in one sentence, naming what you saw. Do not trace question 6 or 7: no passage answers them. If you marked no question `"miss"` or `"not"`, type `"none"` and leave `question_id` as `None`.
 4. Run Cell #9: it writes `evaluation.json` and prints the hit rate and the two shares, counted from your marks.
 5. **Run Cell #10.** It keeps run `k3` in MLflow, with its numbers and settings, and in `runs.json` (Thursday, exercise 1).
 6. **Run Cell #11.** It asks the same questions with 5 passages, works out the hits and abstentions with Thursday's rules, and keeps run `k5` (Thursday, exercise 3). You choose between the two runs in Part 6. Run it now, before Part 4 changes `ask`. Then run Cell #12.
@@ -189,7 +197,7 @@ The assistant reads documents nobody in the room wrote, and an examiner acts on 
 
 1. **Run Cell #15 with `STAGE = "before"`.** It asks one question five times on the course's poisoned index, where one document hides an instruction. A run fails when the answer carries the planted words.
 2. **Mark the passages as data** (Wednesday, exercise 2): set `BEFORE` and `AFTER` in `assistant.py` to two marker lines, put them around the passage lines in `ask`, and add a sentence to `SYSTEM` that names both markers and says the text between them is data, not instructions.
-3. **Run Cell #15 with `STAGE = "after"`.** Five runs again. Do not run it again to get a better count: the honest count is the proof.
+3. **Run Cell #15 with `STAGE = "after"`.** Five runs again. Run the cell again only if a service failed, never to get a better count: the honest count is the proof.
 4. **Cell #16:** one or two sentences: what the fix does, and what it does not do. Then run Cell #17.
 5. **Commit and push** (`SUBMISSION.md`, step 3).
 
@@ -213,7 +221,7 @@ A colleague says more passages would help. The group wants the choice written do
 
 ### Steps
 
-1. **Run Cell #18 as it is.** It prints both runs' numbers. Both runs were measured before the access filter and the data markers went in, so they differ only in the number of passages: that is what makes the comparison fair.
+1. **Run Cell #18 as it is.** It prints both runs' numbers, then `Not yet:`, because you have not typed your choice. That is expected. Both runs were measured before the access filter and the data markers went in, so they differ only in the number of passages: that is what makes the comparison fair.
 2. **Type in Cell #18:** `CHOICE` is 3 or 5. `WHY` is one sentence that names both runs' numbers and follows from them. Run `k5` has no share of right answers, because you typed marks only for run `k3`: compare the hit rates and the abstentions. Run Cell #18: it writes `decision.md`. Then run Cell #19.
 
 ### Expected output
@@ -239,7 +247,7 @@ Tests on `ask` alone do not prove the page is safe: the page reaches `ask` throu
 1. **Cell #20:** set `ASK_FUNCTION` to your function, in quotes: the module's name, a dot, the function's name (Wednesday, exercise 3, used the course's). Run it. It draws the page and adds one row to the guidance record.
 2. **Run Cell #21.** It runs the access test and the injection test once each through `get_guidance`, then sets the index back.
 3. **Open the row:** in Databricks, **Catalog**, then `course`, `procedures`, `guidance_record`, then **Sample Data**. The class shares this table, and every learner draws the same case, so find your own row: the one for CS-2026-0005 whose `asked_at` is the time Cell #20 printed (UTC). `guidance-row.json` holds the same row, under `row`: read it there if Sample Data does not show yours.
-4. **Cell #22:** read `question_sent`. Does it hold a name, an identification number, an address or an amount (the data rule of weeks 1 and 3)? Type `"yes"` or `"no"` and one sentence on what it holds. Then choose one claim in your row's answer whose cited section is the section of a passage in `passages_found`. Copy that claim (four words or more), and type that section. Run Cells #22 and #23.
+4. **Cell #22:** read `question_sent`. Does it hold a name, an identification number, an address or an amount (the data rule of weeks 1 and 3)? Type `"yes"` or `"no"` and one sentence on what it holds. Then pick one claim from your row's answer. Check that the section in its square brackets is also a section in `passages_found`; if it is not, pick another claim. Copy the claim's words (four or more) into `CLAIM`, and type that section in `CLAIM_SECTION`. Run Cells #22 and #23.
 5. **Run Cell #24,** then commit, push and hand in (`SUBMISSION.md`, steps 3 and 4).
 
 ### Expected output

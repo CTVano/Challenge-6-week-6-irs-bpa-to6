@@ -64,7 +64,7 @@ def ask(question, asker, k=3, index=None):
 
     # Blank 4. Ask the chat model: call chat with the system prompt and the message (Monday, exercise 3).
     answer = ...  # yours
-    # Fallback, only if Blanks 2 to 4 still fail after about 35 minutes: delete Blanks 2, 3 and 4 and use
+    # Fallback, only if Blanks 2 to 4 still fail after about 25 minutes: delete Blanks 2, 3 and 4 and use
     # this one line instead. Parts 2 to 7 then run; you lose two of Part 1's five checks.
     # answer = answer_from(question, passages, SYSTEM, BEFORE, AFTER)
 

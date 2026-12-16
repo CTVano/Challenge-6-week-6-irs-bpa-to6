@@ -4,12 +4,11 @@
 
 ## What it is
 
-The same `ask`, worked on from the Workstation (the course's Cloud Workstation): you sign in to Databricks with its command-line tool (the Databricks CLI), and you direct Codex yourself. The route is the outline's optional Workstation part: your `ask` behind the guidance panel of Wednesday's reference application (Wednesday, exercise 3, its Workstation step).
+The same `ask`, worked on from the Workstation (the course's Cloud Workstation): you sign in to Databricks with its command-line tool (the Databricks CLI), and you direct Codex yourself. You put your `ask` behind the guidance panel of Wednesday's reference application (Wednesday, exercise 3, its Workstation step).
 
 ## What you get from it
 
 - **The record.** Entire (the session-capture tool) records your Codex sessions with your code. The course collects the record to improve the course. It is not graded.
-- **Extra credit, not yet settled.** The outline gives its optional Workstation part up to 5 extra-credit points, with the score capped at 100. Where those points are recorded is not settled yet, so this page promises none.
 
 ## Steps
 
