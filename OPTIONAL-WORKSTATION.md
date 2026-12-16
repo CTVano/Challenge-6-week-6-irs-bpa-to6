@@ -1,6 +1,6 @@
 # Optional: the Workstation route
 
-**Optional. No part of the Challenge needs it, and none of the 28 checks reads it.** Do it only after your files are pushed, or alongside, never instead of the notebook.
+**Optional. No part of the Challenge needs it, and none of the 25 checks reads it.** Do it only after your files are pushed, or alongside, never instead of the notebook.
 
 ## What it is
 

@@ -20,7 +20,7 @@ You build one function, `ask`, in `assistant.py`, and prove each point in `chall
 ## How it is graded
 
 - **One score**, from the files on your fork's `main` branch when you hand in. The grader reads the files; it does not run your notebook.
-- **28 checks** in all: Part 1 has 5, Part 2 has 2, Part 3 has 6, Part 4 has 4, Part 5 has 4, Part 6 has 3, Part 7 has 4.
+- **25 checks** in all: Part 1 has 5, Part 2 has 2, Part 3 has 5, Part 4 has 4, Part 5 has 4, Part 6 has 2, Part 7 has 3.
 - **A part you leave out scores nothing; the other parts still count.** Two parts lean on earlier ones: Part 6 reads the two runs Part 3 keeps, and Part 7's access test passes only with Part 4's filter. A part's last cell prints `Done:` when its file is there and filled in. Whether your readings are right is graded after you hand in.
 - No count is demanded. A hit rate is not fixed, the injection test does not need 5 of 5, and 3 or 5 passages are both valid choices when your numbers support them.
 
@@ -252,7 +252,7 @@ This row is the first link of the capstone's audit trail. In the capstone, one r
 
 ## Optional: the Workstation route (never graded)
 
-No part above needs it, and none of the 28 checks reads it. It is the same `ask`, worked on from the Workstation (the course's Cloud Workstation), in this order:
+No part above needs it, and none of the 25 checks reads it. It is the same `ask`, worked on from the Workstation (the course's Cloud Workstation), in this order:
 
 1. Open the Workstation and clone your fork.
 2. Turn on session capture before you start Codex: `entire enable --agent codex`. Entire records your Codex sessions with your code. The course collects the record to improve the course; it is not graded.

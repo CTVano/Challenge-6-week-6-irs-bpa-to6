@@ -20,6 +20,6 @@ A made-up IRS examination group wants cited guidance from its procedure document
 
 ## Grading
 
-1. One score, from the files on your fork's `main` branch when you hand in: 28 checks across the seven parts.
+1. One score, from the files on your fork's `main` branch when you hand in: 25 checks across the seven parts.
 2. A part you leave out scores nothing; the other parts still count.
 3. The grading key stays with the trainer. No count is demanded: your numbers must agree with your own marks.
