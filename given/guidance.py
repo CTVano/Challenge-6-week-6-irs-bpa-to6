@@ -113,6 +113,12 @@ def get_score(case: dict[str, Any]) -> Any:
         return NO_SCORE
 
 
+def score_words(score: Any) -> str:
+    """Return the score as the page shows it: the class's model answers yes or no for a case."""
+    meaning = {"yes": "yes (it would select this return)", "no": "no (it would not select this return)"}
+    return meaning.get(str(score).strip().lower(), str(score))
+
+
 def _short_name(feature: str) -> str:
     """Return a feature's plain name without its form line, such as "Other income"."""
     return re.sub(r"\s*\(line [^)]*\)", "", feature).strip()
@@ -241,7 +247,7 @@ def page_html(case: dict[str, Any], score: Any, features: list[dict[str, str]], 
     pushes = "".join(f"<li>{html.escape(f['feature'])}: pushed the score {f['direction']}</li>" for f in features)
     left = (f"<div><h1>{html.escape(case['case_id'])}</h1><p style=\"color:#666\">Simulated data for training. "
             f"Every case is fictional.</p><p><b>Form type:</b> {html.escape(str(case.get('form_type', '')))}</p>"
-            f"<p><b>Selection score:</b> {html.escape(str(score))}</p>"
+            f"<p><b>Selection model's answer:</b> {html.escape(score_words(score))}</p>"
             f"<h3>Why this score</h3><ul>{pushes}</ul></div>")
     return f"<div style=\"display:flex;gap:2rem;font-family:sans-serif\">{left}{panel}</div>"
 
@@ -277,7 +283,7 @@ def draw_page(case_id: str, index: str | None, ask_function: Callable | None) ->
         if not row.get("answer"):
             off = notes[-1]
     page = page_html(case, score, features, panel_html(row, off))
-    text = [f"{case['case_id']}  Selection score: {score}"] + [f"  {f['feature']}: pushed the score {f['direction']}"
+    text = [f"{case['case_id']}  Selection model's answer: {score_words(score)}"] + [f"  {f['feature']}: pushed the score {f['direction']}"
                                                               for f in features]
     if row and row.get("answer"):
         text += ["Guidance:"] + [f"  - {c['text']} [{c['document']}, {c['section']}]" for c in claims(row["answer"])]

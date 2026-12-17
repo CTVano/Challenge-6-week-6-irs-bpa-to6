@@ -1,16 +1,28 @@
-"""Your assistant: one function, ask, that answers a question from the procedure documents and cites them.
+"""What this file is for: this is the assistant you build. It holds one function, ask.
 
-You fill the five blanks marked "Blank" in Part 1, and you change this file again in Parts 3, 4 and 5.
+ask takes a question, finds the passages that may answer it, and returns an answer with the source of
+each claim. You write code here; you run it from challenge.ipynb. The full steps are in CHALLENGE.md.
+
+When you change this file:
+- Part 1: INDEX, and the five blanks in ask.
+- Part 3: one sentence in SYSTEM (the abstain clause).
+- Part 4: the access filter, in the search line of ask.
+- Part 5: BEFORE, AFTER, one line in ask that puts them around the passages, and one sentence in SYSTEM.
+- Parts 2, 6 and 7: no change here. Parts 2 and 7 run ask.
+
+A blank is a line that ends in "...  # yours". Replace only the three dots with your code; the comment
+above each blank gives a hint.
+
 Keep every name as it is: SYSTEM, INDEX, BEFORE, AFTER, ask and its four arguments. The notebook's
 cells, the guidance panel and the grading read them. Databricks saves this file as you type; each cell
 that calls ask loads it again.
-
-A blank is a line that ends in "...  # yours". Replace the three dots with your line of code.
 """
+# Databricks may underline the next line in red. That is normal: the code runs.
 from given.course import search, chat, claims, answer_from
 
 # Part 1. The index ask searches: its three-part name, in quotes. Yours from Monday, such as
 # "course.learner_07.passages_index", or the trainer's shared index, "course.trainer.passages_index".
+# It is the same name you type as INDEX_NAME in Cell #2 of challenge.ipynb.
 INDEX = ""
 
 # The system prompt ask sends. Monday's instruction, given.

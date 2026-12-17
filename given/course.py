@@ -95,6 +95,17 @@ def source() -> str:
 
 # ----- search ---------------------------------------------------------------------------------------
 
+class NoSuchIndex(RuntimeError):
+    """The workspace answered that no index has this name: a name to fix, not a service that is down."""
+
+
+def no_such_index(failure: Exception) -> bool:
+    """Return True when a failure says the index's name names nothing, not that a service is down."""
+    said = (type(failure).__name__ + " " + str(failure)).lower()
+    return any(sign in said for sign in ("does not exist", "resource_does_not_exist", "resourcedoesnotexist",
+                                         "notfound", "not found"))
+
+
 def _query(question: str, index: str, k: int, filters: dict | None) -> list[dict]:
     """Ask a vector index for the k passages nearest to a question, nearest first (Thursday's lab).
 
@@ -151,26 +162,32 @@ def search(question: str, index: str, filters: dict | None = None, k: int = 3) -
     Raises:
         RuntimeError: no index's name is given, or the index cannot be searched and the course has
             no saved passages for this question.
+        NoSuchIndex: the workspace says no index has this name. No saved passages take its place.
     """
     if not str(index or "").strip():
         raise RuntimeError("No index's name: type INDEX in assistant.py (Part 1).")
     index = str(index).strip()
     if filters is not None and not isinstance(filters, dict):
-        raise RuntimeError("The filter must be a dict: the column's name, then the list of labels (Wednesday, exercise 1). "
-                           "If you meant the number of passages, write it by name: k=k.")
+        raise RuntimeError("search's third place is for the access filter (Part 4), so it took your value as a filter. "
+                           "Write the number of passages by name: k=k. A filter is a dict: the column's name, then "
+                           "the list of labels (Wednesday, exercise 1)")
     found, where = None, "live"
     if not USE_SAVED:
         try:
             found = _query(question, index, int(k), filters)
         except Exception as failure:  # no workspace, no permission, or the index is not ready
-            NOTES.add(f"The index {index} could not be searched ({str(failure)[:120]}). The course's saved passages "
-                      "are in use, not a new search.")
+            if index not in (TRAINER_INDEX, POISONED_INDEX) and no_such_index(failure):  # a wrong name is yours to fix: no saved passages take its place
+                raise NoSuchIndex(f"there is no index named {index}. Check the spelling: in Databricks, Catalog, "
+                                  "then course, then your schema. Type the name as Catalog shows it, in INDEX in "
+                                  "assistant.py and in INDEX_NAME in Cell #2, then run Cell #2 again") from None
+            NOTES.add(f"SAVED COPY: the index {index} could not be searched ({str(failure)[:120]}). The course's "
+                      "saved passages are in use, not a new search.")
     if found is None:
         found, where = _saved_top(question, index, int(k), filters), "saved"
         if found is None:
             raise RuntimeError(f"The course has no saved passages for the question \"{question}\". "
                                "Run with USE_SAVED = False in Databricks, or tell the trainer.")
-        NOTES.add("The course's saved passages are in use, not a new search.")
+        NOTES.add("SAVED COPY: the course's saved passages are in use, not a new search.")
     USED.add(where)
     CALLS.append({"call": "search", "question": question, "index": index, "k": int(k),
                   "filters": json.loads(json.dumps(filters)) if filters else None, "source": where,
@@ -282,13 +299,13 @@ def chat(system: str, user: str) -> str:
         answer, made_with = _saved_answer(asked["question"], wanted) if asked else (None, None)
         if answer is None:
             answer = ""
-            NOTES.add("The course has no saved answer for this question, so the answer is empty: no answer is "
-                      "made up. Only a live run answers it.")
+            NOTES.add("SAVED COPY: the course has no saved answer for this question, so the answer is empty: no "
+                      "answer is made up. Only a live run answers it.")
         elif made_with != wanted:
-            NOTES.add(f"The course's saved answers are in use, not a new model call. For some questions the copy "
+            NOTES.add(f"SAVED COPY: the course's saved answers are in use, not a new model call. For some questions the copy "
                       f"holds no answer made with your settings ({wanted}); the answer shown was made with {made_with}.")
         else:
-            NOTES.add("The course's saved answers are in use, not a new model call.")
+            NOTES.add("SAVED COPY: the course's saved answers are in use, not a new model call.")
     USED.add(where)
     CALLS.append({"call": "chat", "system": str(system), "user": str(user), "answer": answer, "source": where,
                   "made_with": made_with})
@@ -342,9 +359,10 @@ def index_facts(index: str) -> dict:
     when the index holds it).
 
     Returns:
-        {"state", "source_table", "columns", "source": "live" or "saved"}. In saved mode, or when the
-        index cannot be read, the state is "not read (saved)" and the columns are those of the course's
-        saved passages, not read from your index.
+        {"state", "source_table", "columns", "source": "live" or "saved", "missing"}. In saved mode, or
+        when the index cannot be read, the state is "not read (saved)" and the columns are those of the
+        course's saved passages, not read from your index. "missing" is True when the workspace
+        answered that no index has this name.
     """
     if not USE_SAVED:
         try:
@@ -366,10 +384,25 @@ def index_facts(index: str) -> dict:
                     except Exception:
                         pass
             return {"state": str(status.get("detailed_state") or "unknown"), "source_table": spec.get("source_table"),
-                    "columns": columns, "source": "live"}
+                    "columns": columns, "source": "live", "missing": False}
         except Exception as failure:
-            NOTES.add(f"The index {index} could not be read ({str(failure)[:120]}).")
+            if _in_databricks() and index != TRAINER_INDEX and no_such_index(failure):
+                return {"state": "no such index", "source_table": None, "columns": [], "source": "live", "missing": True}
+            NOTES.add(f"SAVED COPY: the index {index} could not be read ({str(failure)[:120]}).")
     first = next(iter(saved()["rankings"]["course"].values()))[0]
-    NOTES.add("The index was not read: the columns shown are the course's saved passages' columns.")
+    NOTES.add("SAVED COPY: the index was not read. The columns shown are the course's saved passages' columns.")
     return {"state": "not read (saved)", "source_table": None, "columns": [c for c in COLUMNS if c in first],
-            "source": "saved"}
+            "source": "saved", "missing": False}
+
+
+def sections_near(name: str, index: str, k: int = 20) -> list[str] | None:
+    """Return the sections of the k passages nearest to a section's name, or None when the index cannot be asked.
+
+    A section's own passage is near its own name, so a name that is not among them is probably misspelled.
+    """
+    if USE_SAVED:
+        return None
+    try:
+        return [p.get("section", "") for p in _query(str(name), index, k, None)]
+    except Exception:
+        return None

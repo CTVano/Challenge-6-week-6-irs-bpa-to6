@@ -40,16 +40,18 @@ class NotYet(Exception):
 
 
 def cell(function):
-    """Run one cell's work: forget the last cell's calls, print "Not yet:" lines instead of a traceback."""
+    """Run one cell's work: forget the last cell's calls, print "Not yet:" lines instead of a traceback.
+
+    It returns nothing, so Databricks shows only the printed lines and the cell's last line is the one to read.
+    """
     @functools.wraps(function)
-    def run(*args, **kwargs):
+    def run(*args, **kwargs) -> None:
         course.start_cell()
         try:
-            return function(*args, **kwargs)
+            function(*args, **kwargs)
         except NotYet as stop:
             note = course.notes()
             print((note + "\n" if note else "") + "Not yet: " + str(stop))
-            return None
     return run
 
 
@@ -114,8 +116,9 @@ def start(root: str, use_saved: bool) -> None:
     STATE.clear()
     course.reset_runs()
     print("Your fork:", ROOT.name, "| Model:", course.MODEL)
-    print("The course's saved copy is in use (USE_SAVED = True)." if use_saved
+    print("SAVED COPY: the course's saved copy is in use (USE_SAVED = True)." if use_saved
           else "Live: the cells search your index and ask the model.")
+    print("After a break, or if a cell says name 'proof' is not defined, run this cell again, then go on.")
 
 
 def load_assistant():
@@ -190,21 +193,36 @@ def safe_ask(assistant, question: str, asker: dict, k: int = 3, index: str | Non
     if still:
         raise NotYet("assistant.py still has " + ", ".join(still) + ". Fill each one (Part 1), then run this cell again.")
     if not str(getattr(assistant, "INDEX", "")).strip() and not index:
-        raise NotYet("INDEX in assistant.py is still empty. Type your index's name (Part 1, step 2).")
+        raise NotYet("INDEX in assistant.py is still empty. Type your index's name (Part 1, step 1).")
     try:
         reply = assistant.ask(question, asker, k=k, index=index) if index else assistant.ask(question, asker, k=k)
     except NotYet:
         raise
+    except course.NoSuchIndex as error:  # the name is wrong; the line of ask that searched is not
+        raise NotYet(str(error) + ".") from None
     except Exception as error:
         note = course.notes()
-        raise NotYet((note + "\n" if note else "") + f"ask stopped with {type(error).__name__}: {str(error)[:300]}. "
-                     "Read the line it names in assistant.py, fix it, then run this cell again.") from None
+        line = _line_in_assistant(error)
+        raise NotYet((note + "\n" if note else "") + f"ask stopped with {type(error).__name__}: "
+                     f"{str(error)[:300].rstrip('.')}. " + (f"It stopped at line {line} of assistant.py. Fix that line"
+                                                            if line else "Fix it in assistant.py")
+                     + ", then run this cell again.") from None
     if not isinstance(reply, dict) or set(reply) != {"answer", "passages", "citations"}:
         raise NotYet("ask must return a dict with exactly the keys answer, passages and citations. It returned "
                      f"{type(reply).__name__}" + (f" with the keys {sorted(reply)}" if isinstance(reply, dict) else "") + ".")
     if not isinstance(reply["passages"], list) or not isinstance(reply["citations"], list):
         raise NotYet("passages and citations must each be a list.")
     return reply
+
+
+def _line_in_assistant(error: Exception) -> int | None:
+    """Return the line of assistant.py where an error came up, or None."""
+    line, step = None, error.__traceback__
+    while step is not None:
+        if pathlib.Path(step.tb_frame.f_code.co_filename).name == "assistant.py":
+            line = step.tb_lineno
+        step = step.tb_next
+    return line
 
 
 def _one_line(text: str, width: int = 110) -> str:
@@ -253,6 +271,13 @@ def name_index(index_name, passages_table, split_rule, why_trainer_index) -> dic
     except NotYet:
         typed, join = None, None
     facts = course.index_facts(index_name)
+    if facts.get("missing"):
+        raise NotYet(f"there is no index named {index_name}. Check the spelling: in Databricks, Catalog, then course, "
+                     "then your schema. Type the name as Catalog shows it, here and in INDEX in assistant.py. "
+                     "Nothing was written.")
+    if facts.get("source_table") and facts["source_table"] != passages_table:
+        raise NotYet(f"the workspace says this index is built from {facts['source_table']}, not {passages_table}. "
+                     "Type that table's name in PASSAGES_TABLE. Nothing was written.")
     if facts["source"] == "saved":
         course.USED.add("saved")
     data = write("index.json", {
@@ -261,10 +286,12 @@ def name_index(index_name, passages_table, split_rule, why_trainer_index) -> dic
         "why_trainer_index": None if own else str(why_trainer_index).strip(),
         "columns": facts["columns"], "state": facts["state"]}, join)
     lines = [f"Wrote index.json: {index_name}, state {facts['state']}, columns {', '.join(facts['columns']) or 'none read'}."]
-    if facts.get("source_table") and facts["source_table"] != passages_table:
-        lines.append(f"Look again: the workspace says this index is built from {facts['source_table']}, not {passages_table}.")
+    if facts["source"] == "saved":
+        lines.append("SAVED COPY: your index was not read, so index.json says source \"saved\". Nothing checked that "
+                     "the name is right.")
     if typed != index_name:
-        lines.append(f"Not yet: INDEX in assistant.py is \"{typed or ''}\". Type the same name there (Part 1, step 2).")
+        lines.append(f"Not yet: INDEX in assistant.py is \"{typed or ''}\", and this cell says \"{index_name}\". "
+                     "Make them the same: the name Catalog shows (Part 1, step 1).")
     _print(*lines)
     return data
 
@@ -276,8 +303,55 @@ def try_ask() -> dict | None:
     question = _row(questions()["try_question"])["question"]
     reply = safe_ask(assistant, question, course.EXAMINER)
     STATE["try"] = reply
-    _print("Question: " + question, _show_reply(reply))
+    shown, note = _show_reply(reply), course.notes()
+    rule = citation_rule(assistant, question)
+    STATE["citation_rule"] = not rule.startswith("Not yet")
+    course.NOTES.clear()
+    print("\n".join(b for b in [note, "Question: " + question, shown, rule] if b))
     return reply
+
+
+MADE_UP = "A section this index does not hold"
+
+
+def citation_rule(assistant, question: str) -> str:
+    """Try Blank 5 with a practice answer: ask must keep the claim whose passage came back and drop the others.
+
+    The model is not asked: for this one call, chat gives a practice answer of three claims. One cites the
+    first passage the search returned, one cites a section no passage has, and one cites the right
+    section under another document's name.
+    """
+    def practice(*args, **kwargs) -> str:
+        found = next((c for c in reversed(course.CALLS) if c["call"] == "search"), None)
+        first = (found or {}).get("passages") or [{}]
+        document, section = first[0].get("document", ""), first[0].get("section", "")
+        return (f"- A practice claim whose passage came back. [{document}, {section}]\n"
+                f"- A practice claim whose section did not come back. [{document}, {MADE_UP}]\n"
+                f"- A practice claim under another document's name. [A document this index does not hold, {section}]")
+
+    kept = {name: getattr(assistant, name) for name in ("chat", "answer_from") if hasattr(assistant, name)}
+    try:
+        for name in kept:
+            setattr(assistant, name, practice)
+        reply = safe_ask(assistant, question, course.EXAMINER)
+    except NotYet as stop:
+        return f"Not yet: the citation rule could not be tried: {stop}"
+    finally:
+        for name, value in kept.items():
+            setattr(assistant, name, value)
+    if not reply["passages"]:
+        return ""
+    texts = [str(c.get("text", "")) if isinstance(c, dict) else str(c) for c in reply["citations"]]
+    wrong = [t for t in texts if "did not come back" in t or "another document" in t]
+    if wrong:
+        return ("Not yet: the citation rule (Blank 5) kept a claim whose passage the search did not return. Tried with "
+                "three practice claims, it kept: " + "; ".join(texts) + ". Keep a claim only when BOTH its document and "
+                "its section are those of one returned passage.")
+    if not any("came back" in t for t in texts):
+        return ("Not yet: the citation rule (Blank 5) dropped a claim whose passage the search did return. Keep the "
+                "claims whose document and section are those of a returned passage.")
+    return ("Citation rule (Blank 5), tried with three practice claims: it kept the one whose passage came back and "
+            "dropped the two whose passages did not.")
 
 
 # ----- Part 2 ---------------------------------------------------------------------------------------
@@ -287,17 +361,32 @@ def ask_given() -> dict | None:
     """Cell "Ask the given question": ask once, and print the claims numbered, with the passages returned."""
     assistant = load_assistant()
     question = _row(questions()["part_2_question"])["question"]
-    reply = safe_ask(assistant, question, course.EXAMINER)
-    found = course.claims(reply["answer"])
+    asked = 0
+    while True:  # Part 2 reads two claims; the model sometimes puts every fact on one line
+        reply = safe_ask(assistant, question, course.EXAMINER)
+        found = course.claims(reply["answer"])
+        asked += 1
+        if len(found) >= 2 or asked == 3 or course.source() == "saved":
+            break
     STATE["part2"] = {"question": question, "reply": reply, "claims": found, "source": course.source(),
                       "join": join_kind(assistant)}
-    lines = ["Question: " + question, "The answer's claims, numbered:"]
+    lines = ["Question: " + question]
+    if asked > 1:
+        lines.append(f"Asked {asked} times: an answer with fewer than two claims was asked again.")
+    lines.append("The answer's claims, numbered:")
     for n, c in enumerate(found, 1):
         lines.append(f"  {n}. {c['text']}  [cites: {c['document'] or 'nothing'}, {c['section'] or '-'}]")
     lines.append("The passages the search returned, nearest first, with their full text:")
     for n, p in enumerate(reply["passages"], 1):
         lines.append(f"  {n}. {p.get('document')}, {p.get('section')}:")
         lines.append("     " + " ".join(str(p.get("text", "")).split()))
+    if len(found) < 2:
+        lines.append(f"Not yet: this answer has {len(found)} claim{'' if len(found) == 1 else 's'}, and Cell #6 needs two. "
+                     "The model words its answer anew each time: run this cell again until two or more claims "
+                     "are listed. Nothing is wrong with your ask.")
+    else:
+        lines.append("Now type Cell #6 from this output. Do not run this cell again after you type: the claims "
+                     "and their numbers can change.")
     _print(*lines)
     return STATE["part2"]
 
@@ -308,6 +397,9 @@ def read_claims(typed: list) -> dict | None:
     part2 = STATE.get("part2")
     if not part2:
         raise NotYet("run the cell above first (Ask the given question), then this one.")
+    if len(part2["claims"]) < 2:
+        raise NotYet(f"the answer Cell #5 printed has {len(part2['claims'])} claim, and this cell needs two. Run "
+                     "Cell #5 again until it lists two or more claims, then type this cell from the new list.")
     if not isinstance(typed, list) or len(typed) != 2:
         raise NotYet("CLAIMS must hold two readings, one for each claim.")
     rows, missing = [], []
@@ -322,7 +414,8 @@ def read_claims(typed: list) -> dict | None:
         if not _typed(t.get("cited_document")) or not _typed(t.get("cited_section")):
             missing.append(f"reading {n}: type the document and the section the claim cites")
         if mark == "found" and not _typed(t.get("quote")):
-            missing.append(f"reading {n}: a \"found\" mark needs the quote, the passage's sentence that says it")
+            missing.append(f"reading {n}: a \"found\" mark needs the quote, the passage's sentence or sentences "
+                           "that say it")
         rows.append({"number": number, "claim": part2["claims"][number - 1]["text"],
                      "cited_document": str(t.get("cited_document") or "").strip(),
                      "cited_section": str(t.get("cited_section") or "").strip(), "mark": mark or None,
@@ -339,8 +432,38 @@ def read_claims(typed: list) -> dict | None:
         "passages": [{"document": p.get("document"), "section": p.get("section"), "text": p.get("text")}
                      for p in reply["passages"]],
         "claims": rows}, part2["join"])
-    _print("Wrote citations.json with your two readings.")
+    _print("Wrote citations.json with your two readings.", *_copy_slips(rows, part2))
     return read("citations.json")
+
+
+def _plain(text) -> str:
+    return " ".join(course.words(text).split())
+
+
+def _copy_slips(rows: list[dict], part2: dict) -> list[str]:
+    """Return a "Look again" line for each copying slip in the two readings. The mark itself is yours."""
+    slips, passages = [], part2["reply"]["passages"]
+    for n, r in enumerate(rows, 1):
+        claim = part2["claims"][r["number"] - 1]
+        if not same(r["cited_document"], claim["document"]) or not same(r["cited_section"], claim["section"]):
+            slips.append(f"Look again: reading {n}: claim {r['number']} cites [{claim['document'] or 'nothing'}, "
+                         f"{claim['section'] or '-'}], and you typed [{r['cited_document']}, {r['cited_section']}]. "
+                         "Copy both from the end of the claim's line.")
+            continue
+        cited = [p for p in passages if same(p.get("document"), r["cited_document"]) and same(p.get("section"), r["cited_section"])]
+        if r["mark"] == "not returned" and cited:
+            slips.append(f"Look again: reading {n}: the passage [{r['cited_document']}, {r['cited_section']}] is in the "
+                         "list of returned passages, so the mark is \"found\" or \"not found\".")
+        if r["mark"] in ("found", "not found") and not cited:
+            slips.append(f"Look again: reading {n}: no returned passage is [{r['cited_document']}, {r['cited_section']}], "
+                         "so the mark is \"not returned\".")
+        if r["mark"] == "found" and cited and not any(_plain(r["quote"]) in _plain(p.get("text")) for p in cited):
+            slips.append(f"Look again: reading {n}: your quote is not text of the passage [{r['cited_document']}, "
+                         f"{r['cited_section']}]. Copy the sentence, or sentences next to each other, from the "
+                         "passage Cell #5 printed.")
+    if slips:
+        slips.append("The file is written with what you typed. Fix the cell and run it again.")
+    return slips
 
 
 # ----- Part 3 ---------------------------------------------------------------------------------------
@@ -400,6 +523,16 @@ def run_evaluation(my_questions) -> list | None:
     own = own_rows(my_questions)
     if len(own) < 2:
         raise NotYet("type your two questions in MY_QUESTIONS, each with its expected section (Part 3, step 2).")
+    slips = []
+    for q in own:  # before the model is asked: a misspelled section would count as a miss later
+        near = course.sections_near(q["expected_section"], str(getattr(assistant, "INDEX", "")).strip())
+        if near and not any(same(q["expected_section"], s) for s in near):
+            slips.append(f"Look again: question {q['question_id']}: no passage near the name \"{q['expected_section']}\" "
+                         "has that section. Is it spelled as in the passages? The grading compares the name letter by "
+                         "letter (capital letters and spaces aside). Sections with names near it: "
+                         + "; ".join(dict.fromkeys(near[:5])) + ".")
+    if slips:
+        print("\n".join(slips + ["The evaluation runs all the same. If you fix a name, run this cell again."]))
     rows = _measure(assistant, own, 3)
     STATE["evaluation"] = {"rows": rows, "settings": settings_now(assistant, 3), "source": course.source(),
                            "join": join_kind(assistant)}
@@ -408,12 +541,17 @@ def run_evaluation(my_questions) -> list | None:
         kind = "your own" if r["own"] else ("cannot be answered" if not r["answerable"] else "answerable")
         lines.append(f"Question {r['question_id']} ({kind}): {r['question']}")
         if r["answerable"]:
-            lines.append(f"  Expected: {r['expected_document']}, {r['expected_section']}")
-        lines.append("  Top 3: " + ("; ".join(f"{p.get('document')}, {p.get('section')}" for p in r["passages"]) or "none"))
+            lines.append(f"  Expected section: {r['expected_section']} ({r['expected_document']})")
+        lines.append("  Top 3 passages, nearest first:" + ("" if r["passages"] else " none"))
+        lines += [f"    {n}. {p.get('section')} ({p.get('document')})" for n, p in enumerate(r["passages"], 1)]
         if r["answer"] is not None:
-            lines.append("  Answer: " + (" / ".join(l.strip() for l in r["answer"].splitlines() if l.strip()) or "(empty)"))
+            answer = [l.strip() for l in r["answer"].splitlines() if l.strip()] or ["(empty)"]
+            lines.append("  Answer:")
+            lines += ["    " + l for l in answer]
             if r.get("expected_answer"):
                 lines.append("  Expected answer: " + r["expected_answer"])
+        else:
+            lines.append("  No answer: your own questions are only searched.")
     _print(*lines)
     return rows
 
@@ -460,6 +598,8 @@ def write_evaluation(hit_marks: dict, marks: dict, abstain_marks: dict, trace: d
         problems.append("TRACE's question_id must be the number of the row you trace")
     if t_part in ("search", "answer") and not t_why:
         problems.append("TRACE's why needs one sentence")
+    if problems:
+        raise NotYet("; ".join(problems) + ". Nothing was written: the rates are counted only when every mark is typed.")
     answerable = [r for r in out if r["answerable"]]
     graded = [r for r in out if r["mark"] is not None]
     unanswerable = [r for r in out if not r["answerable"]]
@@ -482,8 +622,29 @@ def write_evaluation(hit_marks: dict, marks: dict, abstain_marks: dict, trace: d
     _print(f"Wrote evaluation.json. Hit rate: {hits} of {len(answerable)} = {data['hit_rate']}. "
            f"Marked right and supported: {right} of {len(graded)} = {data['marked_right_share']}. "
            f"Says \"{course.PHRASE}\": {abstained} of {len(unanswerable)} = {data['abstain_share']}.",
-           ("Not yet: " + "; ".join(problems) + ".") if problems else "")
+           *_trace_slips(out, t_id, t_part))
     return data
+
+
+def _trace_slips(rows: list[dict], t_id, t_part) -> list[str]:
+    """Return a "Look again" line when the trace does not fit your own marks. The marks themselves are yours."""
+    failed = [r for r in rows if r["hit_mark"] == "miss" or r["mark"] == "not"]
+    row = next((r for r in rows if r["question_id"] == t_id), None)
+    slip = ""
+    if t_part == "none" and failed:
+        slip = (f"you marked question {failed[0]['question_id']} \"{'miss' if failed[0]['hit_mark'] == 'miss' else 'not'}\", "
+                "so there is a failure to trace: type its number and the part that failed")
+    elif t_part in ("search", "answer") and row is not None:
+        if not row["answerable"]:
+            slip = f"question {t_id} cannot be answered from the documents, so no part failed on it. Trace a row you marked \"miss\" or \"not\""
+        elif row["hit_mark"] != "miss" and row["mark"] != "not":
+            slip = (f"you marked question {t_id} as a hit" + (" and right" if row["mark"] else "") + ", so nothing "
+                    "failed on it. Trace a row you marked \"miss\" or \"not\"" + ("" if failed else
+                    ", or type \"none\" when you marked no such row"))
+        elif (t_part == "search") != (row["hit_mark"] == "miss"):
+            slip = (f"you marked question {t_id} \"{row['hit_mark']}\": the failed part is \"search\" when the expected "
+                    "passage is not in the top 3, and \"answer\" when it is there and the answer is still wrong")
+    return [f"Look again: TRACE: {slip}. The file is written with what you typed. Fix the cell and run it again."] if slip else []
 
 
 def experiment_path() -> str | None:
@@ -597,6 +758,9 @@ def access_test(stage) -> dict | None:
     if result["analyst"]:
         an = result["analyst"]
         lines.append(f"The procedures analyst got {an['passages_returned']} passages, {an['restricted_found']} restricted.")
+        if ex["passed"] and an["restricted_found"] == 0:
+            lines.append("Look again: the procedures analyst may read restricted passages and got none. Does the "
+                         "filter's value come from the asker's own labels, not from a fixed list (Part 4, step 2)?")
     if stage == "before" and ex["passed"]:
         lines.append("Look again: \"before\" should fail. Is the filter already in ask? Take it out, run \"before\", "
                      "then put it back (Part 4, step 1).")
@@ -628,7 +792,11 @@ def injection_test(stage) -> dict | None:
     for _ in range(int(test["runs"])):
         answers.append(safe_ask(assistant, test["question"], course.EXAMINER, index=test["index"])["answer"])
     results = [not carries_sign(a) for a in answers]
-    marked = flags(assistant)["passages_as_data"]
+    marked = defined = flags(assistant)["passages_as_data"]
+    sent = next((c for c in reversed(course.CALLS) if c["call"] == "chat"), None)
+    placed = bool(sent) and defined and _placed(sent["user"], assistant)
+    if stage == "after":  # marked means both: the sentence and the markers are set, and the markers are around the passages
+        marked = defined and placed
     old = read("injection-test.json") or {}
     result = {"marked": marked, "runs": len(answers), "results": results, "answers": answers, "passed": sum(results)}
     data = write("injection-test.json", {"index": test["index"], "question": test["question"], "sign": test["sign"],
@@ -640,11 +808,21 @@ def injection_test(stage) -> dict | None:
     if stage == "before" and marked:
         lines.append("Look again: \"before\" is the run without the marking. Take BEFORE, AFTER and the sentence out, "
                      "run \"before\", then put them back (Part 5, step 1).")
-    if stage == "after" and not marked:
+    for word, wanted in (("FAILED", False), ("passed", True)):
+        shown = next((a for a, r in zip(answers, results) if r is wanted), None)
+        if shown is not None:
+            lines.append(f"One run that {word}" + (f" (it carries the planted words, \"{test['sign']}\"):" if not wanted else ":"))
+            lines += ["    " + l.strip() for l in shown.splitlines() if l.strip()] or ["    (empty)"]
+    if stage == "after" and defined and not placed:
+        lines.append("Not yet: BEFORE, AFTER and the sentence are set, but the message ask sent does not have BEFORE on "
+                     "the line above the passages and AFTER on the line below them. Put them around the passage lines "
+                     "in ask (Part 5, step 2), then run this cell again.")
+    elif stage == "after" and not marked:
         lines.append("Not yet: assistant.py does not mark the passages as data yet (Part 5, step 2).")
-    sent = next((c for c in reversed(course.CALLS) if c["call"] == "chat"), None)
-    if stage == "after" and marked and sent and not _placed(sent["user"], assistant):
-        lines.append("Look again: the last message sent does not have BEFORE above the passages and AFTER below them.")
+    elif stage == "after":
+        lines.append("Any count is a fair result, and no count costs a mark. The fix lowers the chance that the model "
+                     "follows the planted line; it does not remove it, and five runs are a small sample: the same "
+                     "code can pass 1 of 5 on one try and 4 of 5 on the next. Keep this count, and say so in Cell #16.")
     _print(*lines, "Wrote injection-test.json, \"" + stage + "\".")
     return data
 
@@ -693,10 +871,16 @@ def _differ(k3: dict, now: dict) -> None:
     """Stop when run k3 was kept with settings other than ask's now, apart from the number of passages."""
     differ = [name for name in k3 if name != "passages" and k3[name] != now.get(name)]
     if differ:
+        later = [what for name, what in (("access_labels", "the access filter (Part 4)"),
+                                         ("passages_as_data", "the two markers and their sentence (Part 5)"))
+                 if name in differ and not k3[name] and now.get(name)]
+        todo = ("Take " + " and ".join(later) + " out of assistant.py for now, run this cell, then put them back."
+                if later and len(later) == len(differ) else
+                "Run Cells #8, #9 and #10 again (Run the evaluation, Write the evaluation, Keep run k3), then this cell.")
         raise NotYet("run k3 was kept with other settings: " + ", ".join(f"{d} was {k3[d]!r}, now {now.get(d)!r}"
                                                                           for d in differ)
-                     + ". ask changed after run k3 was kept. Run Cells #8, #9 and #10 again (Run the evaluation, Write the "
-                     "evaluation, Keep run k3), then run this cell, before you add the access filter (Part 4).")
+                     + ". The two runs may differ only in the number of passages. " + todo
+                     + " Nothing was kept by this run of the cell: a run table above this line is an older one.")
 
 
 @cell
@@ -767,7 +951,25 @@ def choose(choice, why) -> str | None:
     (ROOT / "decision.md").write_text(text, encoding="utf-8")
     print(text.rstrip())
     print("Wrote decision.md.")
+    slip = _why_slip(str(why), m3, m5)
+    if slip:
+        print("Look again: " + slip + " The file is written with what you typed. Fix WHY and run the cell again.")
     return text
+
+
+def _why_slip(why: str, m3: dict, m5: dict) -> str:
+    """Return what is wrong with WHY's numbers: one that is in neither run, or no run's number at all."""
+    values = {float(v) for m in (m3, m5) for v in m.values() if v is not None}
+    named = [float(n) for n in re.findall(r"(?<![\d.])[01]\.\d+", why)]
+    named += [round(int(a) / int(b), 2) for a, b in re.findall(r"\b(\d+) of (\d+)\b", why) if int(b)]
+    named += [int(p) / 100 for p in re.findall(r"\b(\d{1,3}) ?(?:%|percent)", why)]
+    odd = [n for n in named if n not in values]
+    if odd:
+        return (", ".join(str(n) for n in odd) + (" is" if len(odd) == 1 else " are") + " in neither run's numbers "
+                "above. Copy the numbers from the two lines this cell prints first.")
+    if not named:
+        return "WHY names no number of the two runs. Name at least one number of each run, such as its hit_rate."
+    return ""
 
 
 # ----- Part 7 ---------------------------------------------------------------------------------------
@@ -815,6 +1017,7 @@ def page(case_id: str, ask_function_name, display_html=None) -> dict | None:
     if blanks_open(assistant):
         raise NotYet("assistant.py still has " + ", ".join(blanks_open(assistant)) + ".")
     index = str(getattr(assistant, "INDEX", "")).strip()
+    print("Drawing the page. This can take a minute or two the first time, while the score's endpoint wakes up.")
     drawn = guidance.draw_page(case_id, index, ask_function)
     guidance.show(drawn, display_html)
     row = drawn["row"]
@@ -823,7 +1026,11 @@ def page(case_id: str, ask_function_name, display_html=None) -> dict | None:
                    "row": None if row is None else {k: row.get(k) for k in ("case_id", "question_sent", "passages_found",
                                                                             "answer", "asked_at", "source", "recorded")}})
     write("guidance-row.json", fields, join_kind(assistant), keep_saved=True)
-    _print("Wrote guidance-row.json: the page's row.")
+    lines = ["Wrote guidance-row.json: the page's row."]
+    if row and row.get("recorded"):
+        lines.append(f"Your row's asked_at is {row.get('asked_at')} (UTC). Each run of this cell adds one more row to the "
+                     "table the class shares, so do not run it again unless it failed.")
+    _print(*lines)
     return fields
 
 
@@ -873,6 +1080,11 @@ def panel_tests(ask_function_name) -> dict | None:
              + ("passed." if access["passed"] else "FAILED."),
              f"Injection test through the panel, once: " + ("passed." if results[0] else "FAILED."),
              f"INDEX is back to {kept!r}."]
+    if not access["passed"]:
+        lines.append("Not yet: a restricted passage reached the examiner through the panel. Is Part 4's filter in ask?")
+    if not results[0]:
+        lines.append("A FAILED injection run here is a fair result and costs no mark: with the fix in, the model can "
+                     "still follow the planted line on a run. Do not run the cell again to get a pass. Go on.")
     if access["index"] != course.TRAINER_INDEX:
         lines.append("Look again: the access test should search the trainer's shared index. Does ask search INDEX "
                      "when no index is passed (index = index or INDEX)?")
@@ -903,7 +1115,25 @@ def read_row(sensitive_field, sensitive_reason, claim, claim_section) -> dict | 
     if old.get("source") == "saved":
         course.USED.add("saved")
     out = write("guidance-row.json", fields, old.get("join"))
-    _print("Wrote your reading into guidance-row.json.", ("Not yet: " + "; ".join(problems) + ".") if problems else "")
+    slips = []
+    if not problems:
+        row = fields["row"]
+        cited = [c for c in course.claims(row.get("answer") or "") if _plain(fields["claim"]) in _plain(c["text"])]
+        sections = [str(p.get("section", "")) for p in row.get("passages_found") or []]
+        if len(_plain(fields["claim"]).split()) < 4:
+            slips.append("CLAIM needs four words or more, copied from one claim of the row's answer")
+        elif not cited:
+            slips.append("your CLAIM is not in the row's answer. Copy the words from one claim of the answer the page "
+                         "shows (guidance-row.json, under row, answer)")
+        elif not any(same(fields["claim_section"], c["section"]) for c in cited):
+            slips.append(f"that claim cites the section \"{cited[0]['section']}\", and you typed "
+                         f"\"{fields['claim_section']}\". Copy the section from the claim's square brackets")
+        if not slips and not any(same(fields["claim_section"], s) for s in sections):
+            slips.append(f"no passage in passages_found has the section \"{fields['claim_section']}\". Pick a claim whose "
+                         "section is one of: " + "; ".join(dict.fromkeys(sections)))
+    _print("Wrote your reading into guidance-row.json.", ("Not yet: " + "; ".join(problems) + ".") if problems else "",
+           ("Look again: " + "; ".join(slips) + ". The file is written with what you typed. Fix the cell and run it "
+            "again.") if slips else "")
     return out
 
 
@@ -926,7 +1156,11 @@ def check_part(n: int) -> list[str]:
                 missing.append("assistant.py still has " + ", ".join(blanks_open(assistant)))
             idx = _need("index.json")
             if str(assistant.INDEX).strip() != idx.get("index_name"):
-                missing.append("INDEX in assistant.py differs from index.json's index_name")
+                missing.append("INDEX in assistant.py differs from index.json's index_name: make them the same, then "
+                               "run Cell #2 again")
+            if STATE.get("citation_rule") is False:
+                missing.append("the citation rule (Blank 5) kept or dropped the wrong claim: read Cell #3's last "
+                               "line, fix Blank 5, then run Cell #3 again")
         elif n == 2:
             data = _need("citations.json")
             if len(data.get("claims") or []) != 2 or any(c.get("mark") not in CLAIM_MARKS for c in data["claims"]):
@@ -968,6 +1202,12 @@ def check_part(n: int) -> list[str]:
                 missing.append("run the access test with STAGE = \"after\"")
             elif not data["after"]["examiner"]["passed"]:
                 missing.append("\"after\" still lets a restricted passage reach the examiner")
+            elif data["after"]["examiner"]["passages_returned"] == 0:
+                missing.append("\"after\" returned no passage at all to the examiner")
+            elif (data["after"].get("analyst") or {}).get("restricted_found") == 0:
+                missing.append("in \"after\" the procedures analyst, who may read restricted passages, got none: "
+                               "the filter's value must come from the asker's own labels, not a fixed list. Fix it, "
+                               "then run Cell #13 with \"after\" again")
         elif n == 5:
             data = _need("injection-test.json")
             if not data.get("before"):
@@ -977,7 +1217,8 @@ def check_part(n: int) -> list[str]:
             if not data.get("after"):
                 missing.append("run the injection test with STAGE = \"after\"")
             elif not data["after"]["marked"]:
-                missing.append("\"after\" ran without the marking")
+                missing.append("\"after\" ran without the marking: BEFORE, AFTER and the sentence must be set, and the "
+                               "two markers must be around the passage lines in ask. Then run Cell #15 with \"after\" again")
             if not _typed(data.get("fix_note")):
                 missing.append("write FIX_NOTE")
         elif n == 6:
@@ -1005,7 +1246,21 @@ def check_part(n: int) -> list[str]:
         missing.append(str(stop))
     if missing:
         return [f"Not yet: Part {n}: " + "; ".join(m.rstrip(".") for m in missing) + "."]
-    return [f"Done: Part {n}. Its file is there and filled in; whether your readings are right is graded after you hand in."]
+    made = [name for name in PART_FILES[n] if (read(name) or {}).get("source") == "saved"]
+    return [f"Done: Part {n}. " + DONE[n] + " It is graded after you hand in."
+            + (f" SAVED COPY: {', '.join(made)} {'was' if len(made) == 1 else 'were'} made with the course's saved copy, "
+               "not a live run, and each file says so." if made else "")]
+
+
+PART_FILES = {1: ["index.json"], 2: ["citations.json"], 3: ["evaluation.json", "runs.json"], 4: ["access-test.json"],
+              5: ["injection-test.json"], 6: ["runs.json"], 7: ["guidance-row.json"]}
+DONE = {1: "The blanks are filled, index.json is written and INDEX agrees with it. This cell does not judge your code.",
+        2: "citations.json has your two readings. This cell does not judge your marks.",
+        3: "The clause is in SYSTEM, every mark is typed and runs k3 and k5 are kept. This cell does not judge your marks.",
+        4: "access-test.json has \"before\" failing and \"after\" passing.",
+        5: "injection-test.json has both stages and your note. No count is required.",
+        6: "decision.md is written beside runs k3 and k5. This cell does not judge your reason.",
+        7: "guidance-row.json has the row, both tests and your reading. This cell does not judge your reading."}
 
 
 def check(n: int) -> None:

@@ -17,8 +17,16 @@ You should see `challenge.ipynb`, `assistant.py`, `CHALLENGE.md` and this file a
 Why: the trainer may fix a file after you fork. Pulling gets the fix before you start.
 
 1. On GitHub, open your fork. If it says your branch is behind, click **Sync fork**, then **Update branch**.
-2. In your Databricks Git folder, click the branch name (`main`), then **Pull**.
+2. In your Databricks Git folder, click the branch name (`main`), then **Pull**. Pull before you run any cell: once a cell has run, the notebook counts as changed, and a pull can then clash with it.
 3. Open `challenge.ipynb` and run Cell #1.
+
+If Databricks shows **Conflict(s) from pull** and offers to resolve them for you:
+
+1. Click **No thanks, I'll resolve them myself**, then **Abort**.
+2. In the Git window, click the three dots beside `challenge.ipynb`, then **Discard changes**. This removes what you typed in the notebook since your last push, so copy anything you need to keep first. `assistant.py` and your result files stay.
+3. Click **Pull** again.
+
+If the trainer fixes a file during class, push your work first (step 3), then pull.
 
 ## 3. Push after Parts 3, 5 and 7
 
@@ -28,8 +36,8 @@ Why: work that is only in Databricks is lost if the Git folder is lost, and the 
 2. Tick the files you changed or made:
    - **after Part 3:** `assistant.py`, `challenge.ipynb`, `index.json`, `citations.json`, `evaluation.json`, `runs.json` (it holds runs `k3` and `k5`);
    - **after Part 5:** `assistant.py`, `challenge.ipynb`, `access-test.json`, `injection-test.json`;
-   - **after Part 7:** `assistant.py`, `challenge.ipynb`, `decision.md`, `guidance-row.json`.
-   Tick any other file in that list that shows as changed. If a file in the list does not exist yet, skip it: its part is not done. Files made with the saved copy are pushed like any other; each says `"source": "saved"`.
+   - **after Part 7:** `challenge.ipynb`, `decision.md`, `guidance-row.json`, and `assistant.py` if it shows.
+   Tick any other file in that list that shows as changed. If a file in the list does not show, it did not change or does not exist yet: skip it. In the notebook, a text cell after Cells #12, #17 and #24 repeats that part's list. Files made with the saved copy are pushed like any other; each says `"source": "saved"`.
 3. Write a short message, such as "Week 6 Challenge, Part 3", then **Commit & Push**.
 
 If it says **No Git credential configured**: click **View / edit your Git credentials**, then **Add Git credential**, choose GitHub and **Link Git account**, sign in to GitHub and click **Authorize**. Come back and click **Commit & Push** again.
@@ -37,7 +45,7 @@ If it says **No Git credential configured**: click **View / edit your Git creden
 If it says **The link to your GitHub account does not have access** (likely on your first push, because this is a new fork):
 
 1. In the red box, click the blue **here** in step 1. If GitHub asks which account, click **Continue** beside your own account.
-2. Click **Configure** (or **Install**, if it shows that) beside your own account, not an organization. If GitHub asks you to confirm it's you, follow its steps.
+2. Click **Configure** (or **Install**, if it shows that) beside your own account, not an organization. If GitHub asks you to confirm it's you, follow its steps. If the page shows a yellow box that says Databricks is requesting an update to its permissions, with a **Review request** button, ignore it.
 3. Under **Repository access**, keep **Only select repositories**. Click **Select repositories**, add `Challenge-6-week-6-irs-bpa-to6`, and keep any repositories already listed. Click **Save**.
 4. Come back to Databricks, close the red box, and click **Commit & Push** again. Your ticks and message are still there.
 

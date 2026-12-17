@@ -2,7 +2,7 @@
 
 Made up by the course. The examination group, its cases and its returns are not real.
 
-A made-up IRS examination group wants cited guidance from its procedure documents beside each case's score, and asks for proof first. In this repository you build one function, `ask`, that answers with each claim's source, and you prove it is cited, measured, filtered and safe behind the case page.
+A made-up IRS examination group wants cited guidance from its procedure documents beside each case's score, and asks for proof first. In this repository you build one function, `ask`, that answers with each claim's source, and you show that it is cited, measured, filtered, and tested against a planted instruction, behind the case page.
 
 **Start at [`CHALLENGE.md`](https://github.com/GitRollTraining/Challenge-6-week-6-irs-bpa-to6/blob/main/CHALLENGE.md).** It gives the seven parts, each with What, Why, Steps, Expected output and Connects to.
 
