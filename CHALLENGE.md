@@ -24,6 +24,7 @@ You build one function, `ask`, in `assistant.py`, and prove each point in `chall
 - **A part you leave out scores nothing; the other parts still count.** Two parts lean on earlier ones: Part 6 reads the two runs Part 3 keeps, and Part 7's access test passes only with Part 4's filter. A part's last cell prints `Done:` when its file is there and filled in. Whether your readings are right is graded after you hand in.
 - No count is demanded. A hit rate is not fixed, the injection test does not need 5 of 5, and 3 or 5 passages are both valid choices when your numbers support them. Some results are fair even though they look empty: no failure to trace in Part 3, two runs with the same numbers in Part 6, and a low count after the fix in Part 5. Each part says what to write then.
 - **What a cell tells you.** `Not yet:` means a step is missing or provably wrong; fix it. `Look again:` points at a likely copying slip, such as a quote that is not in the passage; the file is still written, so fix the cell and run it again. The cells say nothing about your judgment (your marks, your reasons, your choice): that is graded after you hand in.
+- **Optional extra credit: up to 5 points.** After your files are pushed, you may also work the Workstation route (on the course's Cloud Workstation): turn on session capture (`entire enable --agent codex`), sign in with the Databricks CLI (its command-line tool), and direct Codex yourself. It can add up to 5 points to your score, which never goes above 100. No part needs it, and none of the 25 checks reads it. Every step is in `OPTIONAL-WORKSTATION.md`.
 
 ## Who holds which answers
 
@@ -56,7 +57,7 @@ These words keep the week's meanings, one meaning each:
 ## Before you start
 
 - **Time:** about three hours: about 165 minutes of parts, plus the hand-in.
-- **Where you work:** `challenge.ipynb` and `assistant.py`, in the Git folder of your fork in Databricks, attached to **Serverless** (the **Connect** menu, top right) unless the trainer names other compute. No part needs the Workstation. `OPTIONAL-WORKSTATION.md` is an extra route, never required.
+- **Where you work:** `challenge.ipynb` and `assistant.py`, in the Git folder of your fork in Databricks, attached to **Serverless** (the **Connect** menu, top right) unless the trainer names other compute. No part needs the Workstation. `OPTIONAL-WORKSTATION.md` is an extra route, never required; it can add up to 5 extra-credit points.
 - **Fork, open and pull first:** `SUBMISSION.md`, steps 1 and 2.
 - **Cells:** Cell #N is the `# N.` at the top of the cell; ignore the gray number Databricks shows.
 - **Run Cell #1 first**, each time you open the notebook. After you change `assistant.py`, the next cell you run reads the new file.
@@ -264,12 +265,12 @@ Tests on `ask` alone say nothing about the page: the page reaches `ask` through 
 
 This row is the first link of the capstone's audit trail. In the capstone, one recommendation is followed end to end through the audit records (week 8), a test fails any change that sends a sensitive field into a prompt or a log (week 9), and week 10's end-to-end test carries one return from its table to the examiner's decision.
 
-## Optional: the Workstation route (never graded)
+## Optional: the Workstation route (up to 5 extra-credit points)
 
-No part above needs it, and none of the 25 checks reads it. It is the same `ask`, worked on from the Workstation (the course's Cloud Workstation), in this order:
+No part above needs it, and none of the 25 checks reads it. It can add up to 5 points to your score, which never goes above 100. It is the same `ask`, worked on from the Workstation (the course's Cloud Workstation), in this order:
 
 1. Open the Workstation and clone your fork.
-2. Turn on session capture before you start Codex: `entire enable --agent codex`. Entire records your Codex sessions with your code. The course collects the record to improve the course; it is not graded.
+2. Turn on session capture before you start Codex: `entire enable --agent codex`. Entire records your Codex sessions with your code. The course collects the record to improve the course; the record itself is not graded.
 3. Sign in with the Databricks CLI (its command-line tool).
 4. Start Codex and direct it yourself.
 

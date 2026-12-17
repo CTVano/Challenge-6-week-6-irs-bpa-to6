@@ -16,7 +16,7 @@ A made-up IRS examination group wants cited guidance from its procedure document
 | `assistant.py` | Your `ask`, with five marked blanks to fill |
 | `questions.json` | The given questions, with their expected passages and answers |
 | `given/` | The course's code and saved data. You do not need to change it |
-| `OPTIONAL-WORKSTATION.md` | An optional route on the Workstation. Never required, never graded |
+| `OPTIONAL-WORKSTATION.md` | An optional route on the Workstation. Never required; it can add up to 5 extra-credit points |
 
 ## Grading
 

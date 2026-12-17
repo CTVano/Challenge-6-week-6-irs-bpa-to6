@@ -8,7 +8,8 @@ The same `ask`, worked on from the Workstation (the course's Cloud Workstation):
 
 ## What you get from it
 
-- **The record.** Entire (the session-capture tool) records your Codex sessions with your code. The course collects the record to improve the course. It is not graded.
+- **Extra credit.** It can add up to 5 points to your Challenge score, which never goes above 100.
+- **The record.** Entire (the session-capture tool) records your Codex sessions with your code. The course collects the record to improve the course. The record itself is not graded.
 
 ## Steps
 
