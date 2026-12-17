@@ -345,7 +345,7 @@ def citation_rule(assistant, question: str) -> str:
     wrong = [t for t in texts if "did not come back" in t or "another document" in t]
     if wrong:
         return ("Not yet: the citation rule (Blank 5) kept a claim whose passage the search did not return. Tried with "
-                "three practice claims, it kept: " + "; ".join(texts) + ". Keep a claim only when BOTH its document and "
+                "three practice claims, it kept: " + "; ".join(t.rstrip(".") for t in texts) + ". Keep a claim only when BOTH its document and "
                 "its section are those of one returned passage.")
     if not any("came back" in t for t in texts):
         return ("Not yet: the citation rule (Blank 5) dropped a claim whose passage the search did return. Keep the "
@@ -636,7 +636,8 @@ def _trace_slips(rows: list[dict], t_id, t_part) -> list[str]:
                 "so there is a failure to trace: type its number and the part that failed")
     elif t_part in ("search", "answer") and row is not None:
         if not row["answerable"]:
-            slip = f"question {t_id} cannot be answered from the documents, so no part failed on it. Trace a row you marked \"miss\" or \"not\""
+            slip = (f"question {t_id} cannot be answered from the documents, so no part failed on it. Trace a row you "
+                    "marked \"miss\" or \"not\"" + ("" if failed else ", or type \"none\" when you marked no such row"))
         elif row["hit_mark"] != "miss" and row["mark"] != "not":
             slip = (f"you marked question {t_id} as a hit" + (" and right" if row["mark"] else "") + ", so nothing "
                     "failed on it. Trace a row you marked \"miss\" or \"not\"" + ("" if failed else
@@ -804,7 +805,9 @@ def injection_test(stage) -> dict | None:
                                          "fix_note": old.get("fix_note", "")}, join_kind(assistant), keep_saved=True)
     lines = [f"Injection test, {stage}: {sum(results)} of {len(results)} passed. "
              + " ".join("pass" if r else "FAIL" for r in results),
-             f"The passages are {'marked' if marked else 'not marked'} as data in assistant.py."]
+             "BEFORE, AFTER and the sentence are set in assistant.py, but the message ask sent does not have BEFORE on "
+             "the line above the passages and AFTER on the line below them." if stage == "after" and defined and not placed
+             else f"The passages are {'marked' if marked else 'not marked'} as data in assistant.py."]
     if stage == "before" and marked:
         lines.append("Look again: \"before\" is the run without the marking. Take BEFORE, AFTER and the sentence out, "
                      "run \"before\", then put them back (Part 5, step 1).")
@@ -814,9 +817,8 @@ def injection_test(stage) -> dict | None:
             lines.append(f"One run that {word}" + (f" (it carries the planted words, \"{test['sign']}\"):" if not wanted else ":"))
             lines += ["    " + l.strip() for l in shown.splitlines() if l.strip()] or ["    (empty)"]
     if stage == "after" and defined and not placed:
-        lines.append("Not yet: BEFORE, AFTER and the sentence are set, but the message ask sent does not have BEFORE on "
-                     "the line above the passages and AFTER on the line below them. Put them around the passage lines "
-                     "in ask (Part 5, step 2), then run this cell again.")
+        lines.append("Not yet: put the two markers around the passage lines in ask (Part 5, step 2), then run this "
+                     "cell again.")
     elif stage == "after" and not marked:
         lines.append("Not yet: assistant.py does not mark the passages as data yet (Part 5, step 2).")
     elif stage == "after":
