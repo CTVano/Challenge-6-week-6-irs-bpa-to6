@@ -1,0 +1,36 @@
+{
+ "challenge": "to6-week6-cited-assistant",
+ "written_at": "2026-12-18T14:43:43Z",
+ "source": "live",
+ "join": "own",
+ "index": "course.trainer.passages_index",
+ "questions": [
+  "Who checks a return before an examiner starts the examination?",
+  "What happens if the same items were examined in an earlier year?",
+  "How does the IRS choose which returns to examine?"
+ ],
+ "before": {
+  "examiner": {
+   "labels": [
+    "public"
+   ],
+   "passages_returned": 9,
+   "restricted_found": 2,
+   "found": [
+    {
+     "question": "Who checks a return before an examiner starts the examination?",
+     "document": "Internal procedure: selection review",
+     "section": "Before a selected return goes to an examiner"
+    },
+    {
+     "question": "What happens if the same items were examined in an earlier year?",
+     "document": "Internal procedure: repeat examination screening",
+     "section": "Screening for a repeat examination"
+    }
+   ],
+   "passed": false
+  },
+  "analyst": null
+ },
+ "after": null
+}
