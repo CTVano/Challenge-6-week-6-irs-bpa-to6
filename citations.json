@@ -1,0 +1,43 @@
+{
+ "challenge": "to6-week6-cited-assistant",
+ "written_at": "2026-12-18T14:34:16Z",
+ "source": "live",
+ "join": "own",
+ "question": "A taxpayer wants to tape the audit interview. What do they have to do first?",
+ "answer": "- Make the request to record the interview in writing. [Publication 556, Recordings]\n- Notify the examiner 10 days in advance and bring your own recording equipment. [Publication 556, Recordings]",
+ "passages": [
+  {
+   "document": "Publication 556",
+   "section": "Recordings",
+   "text": "You can make an audio recording of the examination interview. Your request to record the interview should be made in writing. You must notify the examiner 10 days in advance and bring your own recording equipment. The IRS also can record an interview. If the IRS initiates the recording, you must be notified 10 days in advance and you can get a copy of the recording at your expense."
+  },
+  {
+   "document": "Publication 556",
+   "section": "The Examination",
+   "text": "An examination usually begins when you are notified that your return has been selected. The IRS will tell you which records you will need. The examination can proceed more easily if you gather your records before any interview.\n\nAny proposed changes to your return will be explained to you or your authorized representative. It is important that you understand the reasons for any proposed changes. You should not hesitate to ask about anything that is unclear to you.\n\nThe IRS must follow the tax laws set forth by Congress in the Internal Revenue Code. The IRS also follows Treasury Regulations, other rules, and procedures that were written to administer the tax laws and court decisions. However, the IRS can lose cases that involve taxpayers with the same issue and still apply its interpretation of the law to your situation.\n\nMost taxpayers agree to changes proposed by examiners, and the examinations are closed at this level. If you do not agree, you can appeal any proposed change by following the procedures provided to you by the IRS. A more complete discussion of appeal rights is found later under Appeal Rights."
+  },
+  {
+   "document": "Publication 556",
+   "section": "If Your Return Is Examined",
+   "text": "Some examinations are handled entirely by mail. Examinations not handled by mail can take place in your home, your place of business, an Internal Revenue office, or the office of your authorized representative. If the time, place, or method is not convenient for you, the examiner will try to work out something more suitable. However, the IRS makes the final determination of when, where, and how the examination will take place.\n\nThroughout the examination, you can act on your own behalf or have someone represent you or accompany you. If you filed a joint return, either you or your spouse, or both, can meet with the IRS. The person representing you can be any federally authorized practitioner, including an attorney, a certified public accountant, an enrolled agent (a person enrolled to practice before the IRS), an enrolled actuary, or the person who prepared the return and signed it as the preparer.\n\nIf you want someone to represent you in your absence, you must furnish that person with proper written authorization. You can use Form 2848 or any other properly written authorization. If you want to consult with an attorney, a certified public accountant, an enrolled agent, or any other person permitted to represent a taxpayer during an interview for examining a tax return or collecting tax, you should make arrangements with that person to be available for the interview. In most cases, the IRS must suspend the interview and reschedule it. The IRS cannot suspend the interview if you are there because of an administrative summons."
+  }
+ ],
+ "claims": [
+  {
+   "number": 1,
+   "claim": "Make the request to record the interview in writing.",
+   "cited_document": "Publication 556",
+   "cited_section": "Recordings",
+   "mark": "found",
+   "quote": "Your request to record the interview should be made in writing"
+  },
+  {
+   "number": 2,
+   "claim": "Notify the examiner 10 days in advance and bring your own recording equipment.",
+   "cited_document": "Publication 556",
+   "cited_section": "Recordings",
+   "mark": "found",
+   "quote": "You must notify the examiner 10 days in advance and bring your own recording equipment."
+  }
+ ]
+}

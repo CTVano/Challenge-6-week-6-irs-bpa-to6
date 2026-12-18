@@ -23,7 +23,7 @@ from given.course import search, chat, claims, answer_from
 # Part 1. The index ask searches: its three-part name, in quotes. Yours from Monday, such as
 # "course.learner_07.passages_index", or the trainer's shared index, "course.trainer.passages_index".
 # It is the same name you type as INDEX_NAME in Cell #2 of challenge.ipynb.
-INDEX = ""
+INDEX = "course.learner_ctv.passages_index"
 
 # The system prompt ask sends. Monday's instruction, given.
 # Part 3 adds one sentence: the abstain clause (Tuesday, exercise 3).
@@ -33,6 +33,7 @@ SYSTEM = (
     "Write each claim on its own line. Start the line with '- '.\n"
     "End each line with the document and section of its passage in square brackets, "
     "as [Publication 556, Repeat examinations].\n"
+    "If the passages do not hold the answer, say only: the documents do not say.\n"
 )
 
 # Part 5. The two marker lines: BEFORE goes on the line above the passages, AFTER on the line below them.
@@ -60,22 +61,22 @@ def ask(question, asker, k=3, index=None):
     # Blank 1. Search the index by meaning for k passages (Monday, exercise 2).
     # Call search with three things: the question, the index, and k written by name: k=k.
     # (The place after the index is for Part 4's access filter, which you add to this same call.)
-    passages = ...  # yours
+    passages = search(question, index, k=k)  # yours
 
     # Blank 2. One line of text for each passage, nearest first: its document, its section, then its text
     # (Monday, exercise 3: the grounded prompt). One line looks like:
     #     Passage 1 [Publication 556, Recordings]: You can make an audio recording of ...
     # Hint: a list with one f-string per passage p in passages; p["document"], p["section"], p["text"].
-    lines = ...  # yours
+    lines = [f'Passage {i} [{p["document"]}, {p["section"]}]: {p["text"]}' for i, p in enumerate(passages, 1)]  # yours
 
     # Part 5 (yours, later): put BEFORE as the first line and AFTER as the last line around the passage lines.
 
     # Blank 3. The message: the passage lines, one per line, then an empty line, then "Question: " and the question.
     # Hint: "\n".join(...) joins a list of lines into one text.
-    user = ...  # yours
+    user = "\n".join(lines) + "\n\nQuestion: " + question  # yours
 
     # Blank 4. Ask the chat model: call chat with the system prompt and the message (Monday, exercise 3).
-    answer = ...  # yours
+    answer = chat(SYSTEM, user)  # yours
     # Fallback, only if Blanks 2 to 4 still fail after about 25 minutes: delete Blanks 2, 3 and 4 and use
     # this one line instead. Parts 2 to 7 then run; you lose two of Part 1's five checks.
     # answer = answer_from(question, passages, SYSTEM, BEFORE, AFTER)
@@ -85,6 +86,6 @@ def ask(question, asker, k=3, index=None):
     # section of one of the passages above. A claim that cites a passage the search did not return is
     # dropped: nobody can check it, so it must not reach the examiner.
     # claims(answer) gives each claim as a dict with "text", "document" and "section".
-    citations = ...  # yours
+    citations = [c for c in claims(answer) if (c["document"], c["section"]) in {(p["document"], p["section"]) for p in passages}]  # yours
 
     return {"answer": answer, "passages": passages, "citations": citations}

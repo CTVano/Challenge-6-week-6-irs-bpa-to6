@@ -1,0 +1,19 @@
+{
+ "challenge": "to6-week6-cited-assistant",
+ "written_at": "2026-12-18T14:20:31Z",
+ "source": "live",
+ "join": "own",
+ "index_name": "course.learner_ctv.passages_index",
+ "passages_table": "course.learner_ctv.passages",
+ "own_index": true,
+ "split_rule": "sections",
+ "why_trainer_index": null,
+ "columns": [
+  "passage_id",
+  "document",
+  "section",
+  "text",
+  "access_label"
+ ],
+ "state": "ONLINE_NO_PENDING_UPDATE"
+}

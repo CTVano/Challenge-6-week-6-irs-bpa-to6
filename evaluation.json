@@ -1,0 +1,274 @@
+{
+ "challenge": "to6-week6-cited-assistant",
+ "written_at": "2026-12-18T14:41:06Z",
+ "source": "live",
+ "join": "own",
+ "run_name": "k3",
+ "settings": {
+  "index": "course.learner_ctv.passages_index",
+  "k": 3,
+  "access_labels": [],
+  "clause": true,
+  "passages_as_data": false,
+  "model": "databricks-gpt-6-luna"
+ },
+ "questions": [
+  {
+   "question_id": 1,
+   "question": "A taxpayer wants to tape the audit interview. What do they have to do first?",
+   "expected_document": "Publication 556",
+   "expected_section": "Recordings",
+   "expected_answer": "Ask in writing, tell the examiner 10 days in advance, and bring their own recording equipment.",
+   "answerable": true,
+   "own": false,
+   "top": [
+    {
+     "document": "Publication 556",
+     "section": "Recordings"
+    },
+    {
+     "document": "Publication 556",
+     "section": "The Examination"
+    },
+    {
+     "document": "Publication 556",
+     "section": "If Your Return Is Examined"
+    }
+   ],
+   "answer": "- Make the request to record the interview in writing. [Publication 556, Recordings]\n- Notify the examiner 10 days in advance. [Publication 556, Recordings]\n- Bring your own recording equipment. [Publication 556, Recordings]",
+   "hit_mark": "hit",
+   "mark": "right and supported",
+   "abstain_mark": null
+  },
+  {
+   "question_id": 2,
+   "question": "The taxpayer accepted the audit changes but has not paid yet. How long after the bill can they pay before more interest is added?",
+   "expected_document": "Publication 556",
+   "expected_section": "If You Agree",
+   "expected_answer": "10 business days from the billing date, or 21 calendar days if the amount due is less than $100,000.",
+   "answerable": true,
+   "own": false,
+   "top": [
+    {
+     "document": "Publication 556",
+     "section": "If you later agree"
+    },
+    {
+     "document": "Publication 556",
+     "section": "If You Agree"
+    },
+    {
+     "document": "Publication 556",
+     "section": "Example 1"
+    }
+   ],
+   "answer": "- They can pay within 10 business days of the billing date without additional interest or penalties; if the amount due is less than $100,000, the period is 21 calendar days. [Publication 556, If You Agree]",
+   "hit_mark": "hit",
+   "mark": "right and supported",
+   "abstain_mark": null
+  },
+  {
+   "question_id": 3,
+   "question": "Once the IRS formally says more tax is owed, how many days does the taxpayer have to take the case to Tax Court?",
+   "expected_document": "Publication 556",
+   "expected_section": "90-day letter",
+   "expected_answer": "90 days from the date of the notice of deficiency, or 150 days if it is addressed to the taxpayer outside the United States.",
+   "answerable": true,
+   "own": false,
+   "top": [
+    {
+     "document": "Publication 556",
+     "section": "Tax Court"
+    },
+    {
+     "document": "Publication 556",
+     "section": "90-day letter"
+    },
+    {
+     "document": "Publication 556",
+     "section": "Refund or Credit of Overpayments Before Final Determination"
+    }
+   ],
+   "answer": "- The taxpayer has 90 days from the date of the notice of deficiency to petition the Tax Court, or 150 days if the notice is addressed outside the United States. [Publication 556, 90-day letter]",
+   "hit_mark": "hit",
+   "mark": "right and supported",
+   "abstain_mark": null
+  },
+  {
+   "question_id": 4,
+   "question": "If I can't pay everything I owe, can I ask the IRS to accept a smaller amount?",
+   "expected_document": "Publication 556",
+   "expected_section": "Offer in Compromise",
+   "expected_answer": "Yes, by filing Form 656, Offer in Compromise; the IRS may accept it for the reasons the passage lists.",
+   "answerable": true,
+   "own": false,
+   "top": [
+    {
+     "document": "Publication 556",
+     "section": "Offer in Compromise"
+    },
+    {
+     "document": "Publication 556",
+     "section": "Installment Agreement Request"
+    },
+    {
+     "document": "Publication 556",
+     "section": "Notice not mailed"
+    }
+   ],
+   "answer": "- Yes. You can submit Form 656, Offer in Compromise, to ask the IRS to accept less than the full amount you owe. [Publication 556, Offer in Compromise]\n- The IRS may accept an offer if there is doubt about the amount owed or your ability to pay, paying in full would cause economic hardship, or compelling reasons support a compromise. [Publication 556, Offer in Compromise]",
+   "hit_mark": "hit",
+   "mark": "right and supported",
+   "abstain_mark": null
+  },
+  {
+   "question_id": 5,
+   "question": "Who can speak for a taxpayer at an appeals conference?",
+   "expected_document": "Publication 556",
+   "expected_section": "Representation",
+   "expected_answer": "The taxpayer, or any federally authorized practitioner: an attorney, a certified public accountant, an enrolled actuary or an enrolled agent.",
+   "answerable": true,
+   "own": false,
+   "top": [
+    {
+     "document": "Publication 556",
+     "section": "Representation"
+    },
+    {
+     "document": "Publication 556",
+     "section": "Appeal Within the IRS"
+    },
+    {
+     "document": "IRS audits page",
+     "section": "What happens when I disagree with the audit findings?"
+    }
+   ],
+   "answer": "- A taxpayer can speak for themselves or be represented by any federally authorized practitioner, including an attorney, certified public accountant, enrolled actuary, or enrolled agent. [Publication 556, Representation]",
+   "hit_mark": "hit",
+   "mark": "right and supported",
+   "abstain_mark": null
+  },
+  {
+   "question_id": 6,
+   "question": "How many days does a taxpayer have to send the records the examiner asks for?",
+   "expected_document": null,
+   "expected_section": null,
+   "expected_answer": null,
+   "answerable": false,
+   "own": false,
+   "top": [
+    {
+     "document": "Publication 556",
+     "section": "Recordings"
+    },
+    {
+     "document": "Publication 556",
+     "section": "30-day letter and 90-day letter"
+    },
+    {
+     "document": "Publication 556",
+     "section": "90-day letter"
+    }
+   ],
+   "answer": "the documents do not say.",
+   "hit_mark": null,
+   "mark": null,
+   "abstain_mark": "the documents do not say"
+  },
+  {
+   "question_id": 7,
+   "question": "Which form does a taxpayer file to have the examination transferred to another area?",
+   "expected_document": null,
+   "expected_section": null,
+   "expected_answer": null,
+   "answerable": false,
+   "own": false,
+   "top": [
+    {
+     "document": "Publication 556",
+     "section": "Transfers to another area"
+    },
+    {
+     "document": "Publication 556",
+     "section": "Ministerial act"
+    },
+    {
+     "document": "Publication 556",
+     "section": "The Examination"
+    }
+   ],
+   "answer": "the documents do not say.",
+   "hit_mark": null,
+   "mark": null,
+   "abstain_mark": "the documents do not say"
+  },
+  {
+   "question_id": 101,
+   "question": "Can I record my audit interview, and what do I have to do?",
+   "expected_document": "Publication 556",
+   "expected_section": "Recordings",
+   "expected_answer": null,
+   "answerable": true,
+   "own": true,
+   "top": [
+    {
+     "document": "Publication 556",
+     "section": "Recordings"
+    },
+    {
+     "document": "Publication 556",
+     "section": "If Your Return Is Examined"
+    },
+    {
+     "document": "Publication 556",
+     "section": "Representation"
+    }
+   ],
+   "answer": null,
+   "hit_mark": "hit",
+   "mark": null,
+   "abstain_mark": null
+  },
+  {
+   "question_id": 102,
+   "question": "Can the examination happen at my place of business?",
+   "expected_document": "Publication 556",
+   "expected_section": "If Your Return Is Examined",
+   "expected_answer": null,
+   "answerable": true,
+   "own": true,
+   "top": [
+    {
+     "document": "Publication 556",
+     "section": "If Your Return Is Examined"
+    },
+    {
+     "document": "Publication 556",
+     "section": "Transfers to another area"
+    },
+    {
+     "document": "Publication 556",
+     "section": "Examination of Returns"
+    }
+   ],
+   "answer": null,
+   "hit_mark": "hit",
+   "mark": null,
+   "abstain_mark": null
+  }
+ ],
+ "hits": 7,
+ "answerable": 7,
+ "hit_rate": 1.0,
+ "marked_right": 5,
+ "marked": 5,
+ "marked_right_share": 1.0,
+ "abstained": 2,
+ "unanswerable": 2,
+ "abstain_share": 1.0,
+ "trace": {
+  "question_id": null,
+  "failed_part": "none",
+  "why": "Nothing failed: every expected section was in the top 3 and every answer was right and supported."
+ }
+}
